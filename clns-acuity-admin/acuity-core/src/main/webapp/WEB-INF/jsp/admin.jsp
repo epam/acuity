@@ -166,7 +166,7 @@
                                 class="btn btn-default disabled" disabled>Remove
                         </button>
                         <button id="addStudyBtn" type="button"
-                                class="btn btn-default">Add
+                                class="btn btn-default disabled" disabled>Add
                         </button>
                     </div>
                 </div>
