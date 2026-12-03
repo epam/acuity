@@ -30,7 +30,7 @@
         <table border="0" class="dataTable">
             <tr>
                 <td class="tdf">Drug Program ID</td>
-                <td><input type="text" id="drugProgrammeId" name="drugProgrammeId" disabled required/></td>
+                <td><input type="text" id="drugProgrammeId" name="drugProgrammeId" placeholder="Enter drug ID" disabled required/></td>
                 <td><a href="#" class="help"
                        title='<%= HelpController.getHelpText("2-edit-programme", "drugProgrammeID") %>'>?</a></td>
             </tr>

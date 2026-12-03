@@ -6,7 +6,6 @@ var SearchProgrammeStep = function (programmeWizard) {
 
     this.searchResultId = 'searchResultTable';
     this.searchInputId = 'input-step-1';
-    this.searchInputEmptyText = 'Enter drug ID';
 
     var searchBtnId = 'search-btn-step-1';
     var listAllLinkId = 'link-all-projects';
@@ -17,7 +16,6 @@ var SearchProgrammeStep = function (programmeWizard) {
 
     /* private methods ------*/
     var init = function () {
-        searchFilterModule.updateSearchInput(scope.searchInputId, scope.searchInputEmptyText, searchBtnId);
         createSearchResultTable();
 
         var studiesGrid = $("#" + scope.searchResultId);
@@ -37,7 +35,6 @@ var SearchProgrammeStep = function (programmeWizard) {
 
         $('#' + listAllLinkId).on("click", function () {
             searchInput.val("");
-            searchFilterModule.updateSearchInputText(scope.searchInputId, scope.searchInputEmptyText);
             scope.searchProjects(false, true);
         });
 
@@ -260,7 +257,6 @@ SearchProgrammeStep.prototype = {
     searchProjects: function (updateResults, asyncRequest) {
         var scope = this;
         var searchText = $('#' + this.searchInputId).val();
-        searchText = searchText.replace(this.searchInputEmptyText, "");
         scope.selectedDrugProgramme = null;
         if (asyncRequest) {
             this.ajaxAsyncSearchProjectsByText(searchText, updateResults);
