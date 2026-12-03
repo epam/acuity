@@ -66,6 +66,7 @@ var Admin = function () {
 
         $('#programme-summary-block').hide();
         $('#study-summary-block').hide();
+        toggleEnabled($("#" + addStudyBtnId), false);
 
         var $target = $('#programmes-list');
         $target.empty();
@@ -81,6 +82,7 @@ var Admin = function () {
 
                 $('#programme-summary-block').show();
                 $('#study-summary-block').show();
+                toggleEnabled($("#" + addStudyBtnId), true);
             }
             element.appendTo($target);
         });
@@ -120,6 +122,7 @@ var Admin = function () {
         $("#projectId").val(wizardCommonModule.htmlEscape(scope.selectedProjectData.selectedProjectId));
         $(programmeLi).addClass("active");
         $('#study-summary-block').hide();
+        toggleEnabled($("#" + addStudyBtnId), true);
 
         ajaxModule.sendAjaxRequestSimpleParams("admin/programme-info", {
                 'projectId': scope.selectedProjectData.selectedProjectId
