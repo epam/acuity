@@ -43,6 +43,10 @@ var Admin = function () {
             window.location = "program-setup";
         });
         $('#' + addStudyBtnId).on("click", function () {
+            if (scope.selectedProjectData.selectedProjectId == 0) {
+                wizardCommonModule.showErrorDialog("Error", "Please select a Drug Program first.");
+                return false;
+            }
             window.location = "study-setup";
         });
 
@@ -123,6 +127,7 @@ var Admin = function () {
             function (result) {
                 updateProgrammeSummary(result);
                 toggleProgrammeControls(true);
+                toggleAddStudyControl(true);
             });
 
         var studyRules = _.find(projectsInAcuity, {id: scope.selectedProjectData.selectedProjectId | 0}).studyRules;
@@ -136,6 +141,16 @@ var Admin = function () {
         scope.selectedProjectData.studies = array;
 
         $("#study-list").children('a').remove();
+        $("#study-list").children('.alert').remove();
+
+        // Show message if no studies available
+        if (array.length === 0) {
+            $('#study-list').html('<div class="alert alert-info" style="margin: 10px;">Please select a Clinical Study Data Set</div>');
+            toggleStudyControls(false);
+            $('#study-summary-block').hide();
+            return;
+        }
+
         for (var i = 0; i < array.length; i++) {
             var studyLi = $('<a href="#" class="study-li list-group-item" id="' + array[i].id + '">'
                 + array[i].studyCode + '</a>');
@@ -247,9 +262,12 @@ var Admin = function () {
     };
 
     var onRemoveStudyCallback = function () {
-        if (scope.selectedStudyData.selectedStudyCode == 0) {
+        // Check if study is selected
+        if (!scope.selectedStudyData.selectedStudyCode || scope.selectedStudyData.selectedStudyCode == 0) {
+            wizardCommonModule.showErrorDialog("Error", "Please select a Clinical Study Data Set");
             return false;
         }
+
         var message = "Are you sure you want to remove the study data mapping </br>" +
             scope.selectedStudyData.selectedStudyName + " ?</br>" +
             "-Removing a study data mapping will delete all associated visualisation modules ";
@@ -272,6 +290,7 @@ var Admin = function () {
         $('#programme-summary-block').hide();
         $('#study-summary-block').hide();
         $("#projectId").val("");
+        toggleAddStudyControl(false);
     };
 
     var clearStudyAfterDelete = function () {
@@ -280,6 +299,12 @@ var Admin = function () {
         scope.selectedStudyData = {selectedStudyId: 0, selectedStudyName: ""};
         $('#study-summary-block').hide();
         $("#studyId").val("");
+        // Disable study controls after deletion
+        toggleStudyControls(false);
+        // Show message if no studies left
+        if (scope.selectedProjectData.studies.length === 0) {
+            $('#study-list').html('<div class="alert alert-info" style="margin: 10px;">Please select a Clinical Study Data Set</div>');
+        }
     };
 
     function toggleEnabled ($item, enabled) {
@@ -300,6 +325,10 @@ var Admin = function () {
     var toggleStudyControls = function (enabled) {
         toggleEnabled($("#" + editStudyBtnId), enabled && scope.canEditStudy);
         toggleEnabled($("#" + removeStudyBtnId), enabled && scope.canDeleteStudy);
+    };
+
+    var toggleAddStudyControl = function (enabled) {
+        toggleEnabled($("#" + addStudyBtnId), enabled && scope.canAddStudy);
     };
 
     init();
