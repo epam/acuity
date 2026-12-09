@@ -374,8 +374,10 @@ public class TumourColumnRangeService implements ColorInitializer {
                                                      PopulationFilters populationFilters,
                                                      ChartGroupByOptionsFiltered<TumourTherapy, TumourTherapyGroupByOptions> therapiesSettings) {
 
-        final boolean isMostRecentTherapy = TumourTherapyGroupByOptions.MOST_RECENT_THERAPY
-                .equals(therapiesSettings.getSettings().getOptions().get(SERIES_BY).getGroupByOption());
+        // SERIES_BY may be absent when filters are requested outside of the Prior therapy tab - default to most recent therapy
+        final var seriesBy = therapiesSettings.getSettings().getOptions().get(SERIES_BY);
+        final boolean isMostRecentTherapy = seriesBy == null
+                || TumourTherapyGroupByOptions.MOST_RECENT_THERAPY.equals(seriesBy.getGroupByOption());
         Collection<Subject> population = subjectExtService.getFilteredData(datasets, therapyFilters.getSubjectExtFilters(), populationFilters)
                 .stream().map(SubjectAwareWrapper::getSubject).collect(toList());
         if (population.isEmpty()) {

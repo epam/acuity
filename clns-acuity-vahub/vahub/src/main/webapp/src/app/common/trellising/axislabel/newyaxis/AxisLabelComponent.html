@@ -14,7 +14,7 @@
   ~ limitations under the License.
   -->
 
-<div>
+<div *ngIf="selectedOption">
     <div class="axis-label" (click)="toggleOpen()" title="{{tooltip}}">
         <span
                 *ngIf="this.tabId===tabID.TUMOUR_RESPONSE_WATERFALL_PLOT">% change in sum of target lesion diameters, </span>

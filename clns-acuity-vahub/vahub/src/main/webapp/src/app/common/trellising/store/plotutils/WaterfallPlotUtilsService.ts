@@ -31,55 +31,138 @@ import {List} from 'immutable';
 export class WaterfallPlotUtilsService extends BaseChartUtilsService {
 
     public extractLegend(plotsDatas: List<IPlot>, tabId: TabId, trellises: List<ITrellises>): ILegend[] {
+        if (!plotsDatas || plotsDatas.size === 0) {
+            return [];
+        }
+
         const legends: Array<ILegend> = [];
         let legendEntries: any;
         const title = this.getLegendTitle(tabId, trellises);
+
         plotsDatas.forEach((plot: IPlot) => {
-            const WaterfallPlotData: any = plot.get('data').toJS();
+            const plotData = plot.get('data');
+            if (!plotData) {
+                return; // Skip plots without data
+            }
+
+            const WaterfallPlotData: any = plotData.toJS();
+            if (!WaterfallPlotData || !WaterfallPlotData.entries || !Array.isArray(WaterfallPlotData.entries)) {
+                return; // Skip if entries is not valid
+            }
+
             legendEntries = _.uniqBy(WaterfallPlotData.entries.map((data) => {
                 const legendEntry: ILegendEntry = {
-                    label: data.name,
-                    color: data.color,
+                    label: data.name || 'Unknown',
+                    color: data.color || '#000000',
                     symbol: LegendSymbol.CIRCLE
                 };
                 return legendEntry;
             }), e => JSON.stringify(e));
+
             const uniqEntriesByColor = [];
             _.chain(legendEntries)
                 .groupBy('color')
                 .forEach((item) => {
-                    for (let i = 1; i < item.length; i++) {
-                        item[0].label += ` / ${item[i].label}`;
+                    if (item && item.length > 0) {
+                        for (let i = 1; i < item.length; i++) {
+                            item[0].label += ` / ${item[i].label}`;
+                        }
+                        uniqEntriesByColor.push(item[0]);
                     }
-                    uniqEntriesByColor.push(item[0]);
                 })
                 .value();
-            legends.push({entries: uniqEntriesByColor, title: title});
+
+            if (uniqEntriesByColor.length > 0) {
+                legends.push({entries: uniqEntriesByColor, title: title});
+            }
         });
+
         return _.uniqBy(legends, e => JSON.stringify(e));
     }
 
     calculateZoomRanges(plots: List<IPlot>, trellisDesign: TrellisDesign, tabId: TabId): ZoomRanges {
+        // Check if plots is valid and has data
+        if (!plots || plots.size === 0) {
+            return {
+                x: { min: 0, max: 0 },
+                y: { min: -100, max: 100 }
+            };
+        }
+
         const xMax = plots.reduce((size, plot): number => {
-            return size + plot.getIn(['data', 'xcategories']).size;
+            // Validate plot exists
+            if (!plot) {
+                return size;
+            }
+
+            // Try to get data first
+            const data = plot.get('data');
+            if (!data) {
+                return size;
+            }
+
+            // Now safely get xcategories
+            const xcategories = data.get('xcategories');
+
+            // Check if xcategories exists and has size property
+            if (xcategories && xcategories.size !== undefined && xcategories.size !== null) {
+                return size + xcategories.size;
+            }
+            return size;
         }, 0);
 
-        const [yMin, yMax] = plots
-            .map(plot => plot.getIn(['data', 'entries']))
-            .flatten(1)
-            .map(entry => entry.get('y'))
-            .flatten(1)
-            .reduce((accumulator, currentValue) => {
-                return [
-                    Math.min(currentValue, accumulator[0]),
-                    Math.max(currentValue, accumulator[1])
-                ];
-            }, [0, 0]);
+        // Filter out plots without valid data before processing
+        const validPlots = plots.filter(plot => {
+            if (!plot) {
+                return false;
+            }
+            const data = plot.get('data');
+            if (!data) {
+                return false;
+            }
+            const entries = data.get('entries');
+            return entries && entries.size > 0;
+        });
+
+        let yMin = 0;
+        let yMax = 0;
+
+        if (validPlots && validPlots.size > 0) {
+            try {
+                const yValues = validPlots
+                    .map(plot => {
+                        const data = plot.get('data');
+                        return data ? data.get('entries') : null;
+                    })
+                    .filter(entries => entries && entries.size > 0)
+                    .flatten(1)
+                    .filter(entry => entry && entry.get('y') !== undefined && entry.get('y') !== null)
+                    .map(entry => entry.get('y'))
+                    .flatten(1)
+                    .filter(value => typeof value === 'number' && !isNaN(value));
+
+                if (yValues && yValues.size > 0) {
+                    [yMin, yMax] = yValues.reduce((accumulator, currentValue) => {
+                        if (typeof currentValue === 'number' && !isNaN(currentValue)) {
+                            return [
+                                Math.min(currentValue, accumulator[0]),
+                                Math.max(currentValue, accumulator[1])
+                            ];
+                        }
+                        return accumulator;
+                    }, [0, 0]);
+                }
+            } catch (error) {
+                console.warn('WaterfallPlot: Error calculating y-axis range:', error);
+                yMin = 0;
+                yMax = 0;
+            }
+        }
 
         return {
             x: {
                 min: 0,
-                max: xMax - 1
+                max: Math.max(xMax - 1, 0)
             },
             // By default, the plot should show at least the range -100%<y<+100% so that the scale of the bars is obvious.
             // In cases where there are y values > 100% (i.e. tumours could grow by more than 100%) a larger
