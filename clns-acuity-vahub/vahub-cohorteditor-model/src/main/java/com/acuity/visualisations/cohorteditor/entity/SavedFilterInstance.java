@@ -51,7 +51,8 @@ import static com.acuity.visualisations.cohorteditor.util.FiltersObjectMapper.fr
 public class SavedFilterInstance implements Serializable {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "saved_filter_instance_id_gen")
+    @jakarta.persistence.SequenceGenerator(name = "saved_filter_instance_id_gen", sequenceName = "hibernate_sequence", allocationSize = 1)
     private Long id;
     // parent saved filter
     @JsonIgnore
