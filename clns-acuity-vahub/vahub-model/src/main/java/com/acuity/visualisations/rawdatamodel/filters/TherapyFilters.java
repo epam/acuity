@@ -56,7 +56,9 @@ public class TherapyFilters extends Filters {
 
     @JsonIgnore
     public static TherapyFilters empty() {
-        return new TherapyFilters();
+        TherapyFilters filters = new TherapyFilters();
+        filters.setMatchedItemsCount(0);
+        return filters;
     }
 
     public static TherapyFilters fromFilters(ChemotherapyFilters chemotherapyFilters, RadiotherapyFilters radiotherapyFilters,

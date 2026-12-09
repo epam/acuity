@@ -28,10 +28,11 @@ export class ColumnRangeUtilsService extends BaseChartUtilsService {
      */
     calculateZoomRanges(plots: List<any>): ZoomRanges {
         const yMax = plots.reduce((size, plot): number => {
-            return size + plot.getIn(['data', 'categories']).size;
+            return size + plot.getIn(['data', 'categories'], List()).size;
         }, 0);
         const allDiagnosisDates = plots
             .map(plot => plot.getIn(['data', 'diagnosisDates']))
+            .filter(dates => dates && dates.size > 0)
             .flatten(1)
             .map(entry => {
                 return {
@@ -42,6 +43,7 @@ export class ColumnRangeUtilsService extends BaseChartUtilsService {
 
         const x = plots
             .map(plot => plot.getIn(['data', 'data']))
+            .filter(data => data && data.size > 0)
             .flatten(1)
             .map(entry => {
                 return {

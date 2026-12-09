@@ -14,7 +14,7 @@
   ~ limitations under the License.
   -->
 
-<div class="axis-container">
+<div class="axis-container" *ngIf="selectedOption">
     <div class="axis-label" (click)="toggleOpen()" title="{{tooltip}}">
         {{ textUtils.changeWeekToAssessmentWeek(selectedOption.displayedOption, tabId) | toLabel:tabId | sentenceCase }}
         <span class="glyphicon glyphicon-cog" aria-hidden="true"></span>

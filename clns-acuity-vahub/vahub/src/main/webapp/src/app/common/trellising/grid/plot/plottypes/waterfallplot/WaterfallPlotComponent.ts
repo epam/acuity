@@ -143,15 +143,24 @@ export class WaterfallPlotComponent extends AbstractPlotComponent implements OnC
             this.updateChartConfig();
         }
         if (this.chart) {
-            if (this.plotData.isEmpty()) {
+            if (!this.plotData || this.plotData.isEmpty()) {
                 return;
             }
-            if (this.chart.series.length > 0) {
+            if (this.chart.series && this.chart.series.length > 0) {
                 this.chart.clearSeries();
             }
-            const entries = this.plotData.get('entries').toJS();
-            const xcategories = this.plotData.get('xcategories').toJS();
-            this.chart.xAxis[0].setCategories(xcategories);
+            const entries = this.plotData.get('entries')?.toJS();
+            const xcategories = this.plotData.get('xcategories')?.toJS();
+
+            if (!entries || !xcategories) {
+                console.warn('WaterfallPlot: Missing required plot data (entries or xcategories)');
+                return;
+            }
+
+            if (this.chart.xAxis && this.chart.xAxis[0]) {
+                this.chart.xAxis[0].setCategories(xcategories);
+            }
+
             this.chart.addSeries({
                 data: entries,
                 borderWidth: 1,
@@ -183,8 +192,14 @@ export class WaterfallPlotComponent extends AbstractPlotComponent implements OnC
                 }
             });
             this.chart.redraw();
+
+            // Safely extract dataY after series has been added and chart redrawn
+            if (this.chart.series && this.chart.series[0] && this.chart.series[0].data) {
+                this.dataY = this.chart.series[0].data.map(point => point.y).slice();
+            } else {
+                this.dataY = [];
+            }
         }
-        this.dataY = this.chart.series[0].data.map(point => point.y).slice();
     }
 
     protected chartEvents(): ChartEvents {
@@ -213,16 +228,20 @@ export class WaterfallPlotComponent extends AbstractPlotComponent implements OnC
                 xCategories = that.getCategories(event);
                 selectionRectangle.categories = xCategories;
 
-                this.series.forEach((series) => {
-                    series.points.forEach((point) => {
-                        if (that.pointInSelectionRectangle(point, selectionRectangle)) {
-                            selectedPoints.push({
-                                category: point.category,
-                                series: point.series.name === 'All' ? null : point.series.name,
-                                yAxis: undefined
-                            });
-                        }
-                    });
+                // Use chart's series instead of this.series to avoid context issues
+                const chartSeries = this.series || [];
+                chartSeries.forEach((series) => {
+                    if (series && series.points) {
+                        series.points.forEach((point) => {
+                            if (that.pointInSelectionRectangle(point, selectionRectangle)) {
+                                selectedPoints.push({
+                                    category: point.category,
+                                    series: point.series.name === 'All' ? null : point.series.name,
+                                    yAxis: undefined
+                                });
+                            }
+                        });
+                    }
                 });
 
                 // Appending selection
@@ -290,36 +309,48 @@ export class WaterfallPlotComponent extends AbstractPlotComponent implements OnC
 
 
     protected applySelection(): void {
-        if (this.chart) {
-            const selection = this.selection;
+        if (!this.chart || !this.chart.series) {
+            return;
+        }
 
-            if (isEqual(selection, this.currentSelection)) {
-                return;
-            }
+        const selection = this.selection;
 
-            this.removeSelection();
+        if (isEqual(selection, this.currentSelection)) {
+            return;
+        }
 
+        this.removeSelection();
+
+        if (selection) {
             selection.forEach((selectionItem) => {
-                this.chart.series.forEach((series) => {
-                    series.data.forEach((point) => {
-                        if (selectionItem.get('bars')
-                            .map(i => i.get('category'))
-                            .contains(point.category)) {
-                            point.select(true, true);
+                if (this.chart.series) {
+                    this.chart.series.forEach((series) => {
+                        if (series && series.data) {
+                            series.data.forEach((point) => {
+                                if (selectionItem.get('bars')
+                                    .map(i => i.get('category'))
+                                    .contains(point.category)) {
+                                    point.select(true, true);
+                                }
+                            });
                         }
                     });
-                });
+                }
             });
         }
     }
 
     protected removeSelection(): void {
         this.currentSelection = undefined;
-        if (this.chart) {
+        if (this.chart && this.chart.series) {
             this.chart.series.forEach((series) => {
-                series.data.forEach((point) => {
-                    point.select(false, true);
-                });
+                if (series && series.data) {
+                    series.data.forEach((point) => {
+                        if (point && point.select) {
+                            point.select(false, true);
+                        }
+                    });
+                }
             });
         }
     }
