@@ -155,7 +155,17 @@ public class AdminController extends AbstractController {
     @ResponseStatus(value = HttpStatus.OK)
     public void removeStudy(final HttpServletRequest request, @RequestParam("studyId") Long studyId) throws AdminException {
         try {
+            // Validate studyId
+            if (studyId == null || studyId <= 0) {
+                throw new AdminException("Please select a Clinical Study Data Set");
+            }
+
             StudyRule studyRule = adminService.getStudyRule(studyId);
+
+            // Check if study exists
+            if (studyRule == null) {
+                throw new AdminException("Please select a Clinical Study Data Set");
+            }
 
             if (permissionHelper.isCurrentUserDrugProgrammeAdmin(studyRule.getProjectId())) {
                 String name = studyRule.getStudyName();
@@ -171,6 +181,10 @@ public class AdminController extends AbstractController {
             } else {
                 throw new AccessDeniedException(ACCESS_DENIED);
             }
+        } catch (AdminException e) {
+            throw e;
+        } catch (AccessDeniedException e) {
+            throw new AdminException(ACCESS_DENIED, e);
         } catch (Exception e) {
             throw new AdminException("Exception caught when removing a study: ", e);
         }
