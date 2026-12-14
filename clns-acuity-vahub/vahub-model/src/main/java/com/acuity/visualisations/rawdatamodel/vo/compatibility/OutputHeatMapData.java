@@ -16,6 +16,7 @@
 
 package com.acuity.visualisations.rawdatamodel.vo.compatibility;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -29,7 +30,10 @@ import java.util.List;
 @AllArgsConstructor
 public class OutputHeatMapData implements Serializable {
 
+    // UI reads these properties as 'xcategories' / 'ycategories' (lower-case 'c')
+    @JsonProperty("xcategories")
     private List<String> xCategories = new ArrayList<>();
+    @JsonProperty("ycategories")
     private List<String> yCategories = new ArrayList<>();
     private List<OutputHeatMapEntry> entries = new ArrayList<>();
 }
