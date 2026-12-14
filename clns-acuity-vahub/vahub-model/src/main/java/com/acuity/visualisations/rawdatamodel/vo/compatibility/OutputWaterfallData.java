@@ -16,6 +16,7 @@
 
 package com.acuity.visualisations.rawdatamodel.vo.compatibility;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
@@ -26,6 +27,8 @@ import java.util.List;
 @Data
 @AllArgsConstructor
 public class OutputWaterfallData implements Serializable {
+    // UI reads this property as 'xcategories' (lower-case 'c')
+    @JsonProperty("xcategories")
     private List<String> xCategories;
     private List<OutputWaterfallEntry> entries = new ArrayList<>();
 }

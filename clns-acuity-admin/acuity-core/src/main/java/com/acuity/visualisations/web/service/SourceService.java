@@ -120,6 +120,7 @@ public class SourceService {
                     if (cntlinDrugKeys.contains(row.get()[0])) {
                         values.add(row.get()[1]);
                     }
+                    row = reader.nextRow(columnNames);
                 }
                 return values;
         }

@@ -28,7 +28,11 @@ import com.acuity.va.security.acl.domain.DatasetsRequest;
 import com.acuity.va.security.acl.domain.AcuitySidDetails;
 import com.acuity.visualisations.rest.util.Constants;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -36,6 +40,7 @@ import org.springframework.web.bind.annotation.RestController;
 import jakarta.validation.Valid;
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 import static org.springframework.web.bind.annotation.RequestMethod.POST;
@@ -64,6 +69,18 @@ public class CohortEditorResource {
     @RequestMapping(value = "/savefilters", method = POST)
     public List<SavedFilterVO> saveSavedFilters(@RequestBody @Valid CohortEditorSaveFiltersRequest requestBody) {
         return savedFilterService.saveAndListSavedFilters(requestBody.getDatasetsObject(), requestBody.getSavedFilterVO());
+    }
+
+    /**
+     * Duplicate cohort name (unique name+owner+dataset) or empty name violates DB constraints.
+     * Return a readable client error instead of a generic 500.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, String>> handleCohortConstraintViolation(DataIntegrityViolationException e) {
+        String message = e.getMessage() != null && e.getMessage().contains("not-null")
+                ? "Cohort name must not be empty"
+                : "A cohort with this name already exists for the selected dataset";
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", message));
     }
 
     @RequestMapping(value = "/savefilters/list", method = POST)
