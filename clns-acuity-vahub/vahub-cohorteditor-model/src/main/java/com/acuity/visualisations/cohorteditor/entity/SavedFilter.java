@@ -62,7 +62,8 @@ public class SavedFilter implements Serializable {
     }
 
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "saved_filter_id_gen")
+    @jakarta.persistence.SequenceGenerator(name = "saved_filter_id_gen", sequenceName = "hibernate_sequence", allocationSize = 1)
     private Long id;
     /*
      * name of saved filter
